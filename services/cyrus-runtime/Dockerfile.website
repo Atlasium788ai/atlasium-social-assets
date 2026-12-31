@@ -1,0 +1,8 @@
+FROM node:22.22.0-bookworm-slim
+WORKDIR /app
+COPY package.json ./
+COPY src/model.js src/website-only.js ./src/
+ENV NODE_ENV=production
+ENV PORT=3000
+USER node
+CMD ["node", "src/website-only.js"]
