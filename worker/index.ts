@@ -1,3 +1,4 @@
+import { coreCustomerPortal, type CoreCustomerEnv } from "./core-customer";
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 import {
@@ -44,7 +45,7 @@ import {
   updateEchoContentDraft,
 } from "./content-store";
 
-interface Env {
+interface Env extends CoreCustomerEnv {
   ASSETS: Fetcher;
   DB?: D1Database;
   UPLOADS: R2Bucket;
@@ -1388,6 +1389,10 @@ async function serveImage(request: Request, env: Env, key: string) {
 const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    if (env.ATLASIUM_ECHOFLOW_PRIVATE_CONNECT === "true" &&
+        (url.pathname.startsWith("/auth/atlasium/") || url.pathname === "/atlasium/workspace")) {
+      return coreCustomerPortal(request, env);
+    }
 
     if (url.pathname === "/api/upload") {
       if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);

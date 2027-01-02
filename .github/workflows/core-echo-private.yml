@@ -1,0 +1,37 @@
+name: Private Core draft access
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "worker/**"
+      - "drizzle/**"
+      - "docs/pilot/**"
+      - "tests/core-customer.test.mjs"
+      - "scripts/verify-core-customer-browser.mjs"
+      - ".github/workflows/core-echo-private.yml"
+permissions:
+  contents: read
+jobs:
+  drafts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Exercise the isolated draft workspace on disposable SQLite
+        run: node --test tests/core-customer.test.mjs
+      - name: Check the cross-site return using only loopback servers
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund --ignore-scripts --no-save playwright@1.62.1
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          if command -v google-chrome >/dev/null; then
+            export CORE_PILOT_CHROMIUM="$(command -v google-chrome)"
+          else
+            "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install chromium --only-shell
+          fi
+          node scripts/verify-core-customer-browser.mjs
